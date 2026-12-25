@@ -5,7 +5,7 @@ import { DataSource, EntityManager, Repository } from 'typeorm';
 import { ErrorHandler } from '../ErrorHandler/ErrorHandler.js';
 import { isUniqueViolation } from '../Helper/database-errors.js';
 import { TIMEOUT, withTimeout } from '../Helper/with-timeout.js';
-import { EventType } from '../events/event-types.js';
+import { EventType, RequestSubmittedPayload } from '../events/event-types.js';
 import { OutboxService } from '../events/outbox.service.js';
 import { FinanceService } from '../finance/finance.service.js';
 import { UserEntity } from '../users/Entity/user.entity.js';
@@ -53,10 +53,9 @@ export class RequestsService {
         const existing = await this.findByKey(idempotencyKey, student.id);
         if (existing) return { request: existing, replayed: true };
 
-        const action = await this.checkObligations(student.id);
-        const status = nextStatus(RequestStatus.SUBMITTED, action) as RequestStatus;
-
         try {
+            // Kerkesa dhe eventi ruhen bashke; kontrolli i detyrimeve behet me pas,
+            // keshtu qe studenti e sheh menjehere statusin SUBMITTED.
             const request = await this.dataSource.transaction(async (manager) => {
                 const saved = await manager.save(
                     DocumentRequestEntity,
@@ -64,21 +63,15 @@ export class RequestsService {
                         idempotency_key: idempotencyKey,
                         student_id: student.id,
                         document_type: dto.document_type,
-                        status,
+                        status: RequestStatus.SUBMITTED,
                         version: 1,
-                        reject_reason: status === RequestStatus.REJECTED ? DEBTS_REASON : null,
-                        needs_manual_check: action === RequestAction.CHECK_TIMED_OUT,
                     }),
                 );
-                if (status === RequestStatus.REJECTED) {
-                    await this.outboxService.add(manager, EventType.REQUEST_REJECTED, {
-                        request_id: saved.id,
-                        document_type: saved.document_type,
-                        reason: DEBTS_REASON,
-                        version: saved.version,
-                        ...this.studentInfo(student),
-                    });
-                }
+                await this.outboxService.add(manager, EventType.REQUEST_SUBMITTED, {
+                    request_id: saved.id,
+                    document_type: saved.document_type,
+                    ...this.studentInfo(student),
+                });
                 return saved;
             });
             return { request, replayed: false };
@@ -90,6 +83,41 @@ export class RequestsService {
             }
             throw error;
         }
+    }
+
+    // Kontrolli automatik: SUBMITTED -> IN_PREPARATION ose REJECTED.
+    // Nese eventi vjen dy here, UPDATE-i me kushtin "status = SUBMITTED" s'ndryshon asgje.
+    public async checkSubmitted(payload: RequestSubmittedPayload): Promise<void> {
+        const action = await this.checkObligations(payload.student_id);
+        const status = nextStatus(RequestStatus.SUBMITTED, action) as RequestStatus;
+        const rejected = status === RequestStatus.REJECTED;
+
+        await this.dataSource.transaction(async (manager) => {
+            const result = await manager
+                .createQueryBuilder()
+                .update(DocumentRequestEntity)
+                .set({
+                    status,
+                    version: () => 'version + 1',
+                    reject_reason: rejected ? DEBTS_REASON : null,
+                    needs_manual_check: action === RequestAction.CHECK_TIMED_OUT,
+                })
+                .where('id = :id AND status = :submitted', {
+                    id: payload.request_id,
+                    submitted: RequestStatus.SUBMITTED,
+                })
+                .execute();
+            if (result.affected !== 1 || !rejected) return;
+
+            const updated = (await manager.findOne(DocumentRequestEntity, {
+                where: { id: payload.request_id },
+            })) as DocumentRequestEntity;
+            await this.outboxService.add(manager, EventType.REQUEST_REJECTED, {
+                ...payload,
+                reason: DEBTS_REASON,
+                version: updated.version,
+            });
+        });
     }
 
     public async findMine(studentId: number): Promise<DocumentRequestEntity[]> {

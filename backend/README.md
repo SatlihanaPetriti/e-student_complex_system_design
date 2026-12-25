@@ -38,7 +38,7 @@ Fjalëkalimi për të gjithë: `test123`
 | POST | `/auth/login` | të gjithë | `{ email, password }`; vendos cookie `jwt` |
 | POST | `/auth/logout` | të gjithë | fshin cookie-n |
 | GET | `/auth/checkUser` | i loguar | përdoruesi aktual |
-| POST | `/requests` | student | `{ document_type }` + header `Idempotency-Key`; 201 e re, 200 e përsëritur |
+| POST | `/requests` | student | `{ document_type }` + header `Idempotency-Key`; 201 e re (`SUBMITTED`), 200 e përsëritur |
 | GET | `/requests/mine` | student | kërkesat e studentit |
 | GET | `/requests?status=IN_PREPARATION` | secretary | kërkesat, me emrin e studentit |
 | POST | `/requests/:id/approve` | secretary | `{ version }`; 409 nëse dikush tjetër e ka ndryshuar |
@@ -68,6 +68,7 @@ Rrjedha e eventeve:
 
 ```
 requests  --RequestApproved-->  documents  --DocumentIssued-->  notifications (email)
+requests  --RequestSubmitted-->  requests (kontrolli i detyrimeve)
 requests  --RequestRejected--------------------------------->  notifications (email)
 ```
 
@@ -90,4 +91,4 @@ requests  --RequestRejected--------------------------------->  notifications (em
 
 ## Demo e timeout-it
 
-Në `.env` vendos `FINANCE_DELAY_MS=8000`. Aplikimi përgjigjet pas 5 sekondave dhe kërkesa merr `needs_manual_check: true`.
+Në `.env` vendos `FINANCE_DELAY_MS=8000`. Kërkesa rri `SUBMITTED` për 5 sekonda, pastaj kalon në `IN_PREPARATION` me `needs_manual_check: true`.

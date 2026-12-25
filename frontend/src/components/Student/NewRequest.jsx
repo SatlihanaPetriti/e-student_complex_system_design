@@ -5,9 +5,9 @@
 //   - krijo celesin nje here kur hapet forma:
 //         const [idempotencyKey] = useState(() => crypto.randomUUID());
 //   - ne submit:  const request = await createRequest(documentType, idempotencyKey);
-//   - request.status === "REJECTED" -> refuzuar per detyrime (request.reject_reason)
-//   - request.needs_manual_check === true -> kontrolli i finances zgjati shume,
-//     sekretaria e kontrollon me dore
+//   - pergjigjja ka status "SUBMITTED"; kontrolli i detyrimeve behet pas pak sekondash,
+//     ndaj pas dergimit coje studentin te /student/applications
+//     (lista rifreskohet vete derisa statusi te ndryshoje)
 //   - gabimet jane te "error" (shfaqi me <Alert>)
 const NewRequest = () => {
     return (

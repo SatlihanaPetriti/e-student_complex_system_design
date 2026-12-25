@@ -8,6 +8,7 @@ import { useRequestContext } from "../../Context/RequestContext";
 //     reject_reason, needs_manual_check, created_at, updated_at
 //   - statusi: REQUEST_STATUSES nga Helper/labels.jsx
 //     (Derguar -> Ne pergatitje -> Gati, ose Refuzuar)
+//   - needs_manual_check === true -> kontrolli i finances zgjati, sekretaria e kontrollon me dore
 //   - myDocuments: dokumentet e leshuara. Fushat: id, request_id, code, document_type, issued_at
 //     Lidhja: document.request_id === request.id
 //   - butoni "Shkarko PDF": downloadPdf(document)

@@ -89,6 +89,14 @@ const RequestProvider = ({ children }) => {
         if (user?.role === "secretary") getAllRequests();
     }, [user]);
 
+    // Sa kohe ka kerkesa SUBMITTED, lista rifreskohet cdo 2 sekonda
+    const waiting = myRequests.some((r) => r.status === "SUBMITTED");
+    useEffect(() => {
+        if (user?.role !== "student" || !waiting) return;
+        const timer = setInterval(getMyRequests, 2000);
+        return () => clearInterval(timer);
+    }, [user, waiting]);
+
     const values = {
         // Pas daljes, listat e perdoruesit te meparshem nuk shfaqen
         myRequests: user ? myRequests : [],

@@ -3,6 +3,7 @@ import { DocumentType } from '../requests/Entity/document-request.entity.js';
 // Kontratat e eventeve: fakte qe kane ndodhur tashme.
 // Cdo event ka event_id unik (UUID); me te konsumatoret heqin dyfishimet.
 export enum EventType {
+    REQUEST_SUBMITTED = 'RequestSubmitted',
     REQUEST_APPROVED = 'RequestApproved',
     REQUEST_REJECTED = 'RequestRejected',
     DOCUMENT_ISSUED = 'DocumentIssued',
@@ -12,6 +13,11 @@ export interface StudentInfo {
     student_id: number;
     student_name: string;
     student_email: string;
+}
+
+export interface RequestSubmittedPayload extends StudentInfo {
+    request_id: string;
+    document_type: DocumentType;
 }
 
 export interface RequestApprovedPayload extends StudentInfo {
@@ -35,6 +41,7 @@ export interface DocumentIssuedPayload extends StudentInfo {
 }
 
 export interface EventPayloads {
+    [EventType.REQUEST_SUBMITTED]: RequestSubmittedPayload;
     [EventType.REQUEST_APPROVED]: RequestApprovedPayload;
     [EventType.REQUEST_REJECTED]: RequestRejectedPayload;
     [EventType.DOCUMENT_ISSUED]: DocumentIssuedPayload;
