@@ -2,7 +2,7 @@
 
 Backend-i i e-Studenti: studenti aplikon online për vërtetim studenti ose listë notash, sekretaria e miraton, studenti merr email dhe shkarkon PDF me kod QR që verifikon dokumentin.
 
-**Teknologjitë:** NestJS 12, TypeScript, MySQL (TypeORM), JWT në cookie, Nodemailer, pdfkit, qrcode, Vitest.
+**Teknologjitë:** NestJS 12, TypeScript, MySQL (TypeORM), JWT në cookie, Nodemailer, pdfkit, qrcode.
 
 ## Nisja
 
@@ -87,19 +87,6 @@ requests  --RequestRejected--------------------------------->  notifications (em
 | Konkurrenca: versioni kundër konfliktit | `RequestsService.review` |
 | Automati M = (Q, Σ, δ, q₀, F) | `requests/request-state-machine.ts` |
 | Rakordimi | `reconciliation/reconciliation.service.ts` |
-
-## Testet
-
-```bash
-npm test            # testet + chaos test (200 seed-e)
-npm run test:e2e    # gjithë rrjedha mbi HTTP
-```
-
-Testet përdorin SQLite në memorie, kështu që nuk kanë nevojë për MySQL.
-
-**Chaos test** (`test/chaos.spec.ts`): një broker në memorie dyfishon, vonon dhe ndryshon rendin e eventeve, me seed. Për çdo seed, rezultati duhet të jetë i njëjti: një dokument për çdo kërkesë të miratuar dhe një email për çdo event. Numri i seed-eve: `CHAOS_SEEDS=1000 npm test`.
-
-Eksperiment për demo: hiq kontrollin `if (seen) return false;` te `processed-events.service.ts` dhe rinis testin. Dështon menjëherë me email të dyfishta.
 
 ## Demo e timeout-it
 

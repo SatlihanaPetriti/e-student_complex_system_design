@@ -3,10 +3,6 @@ import { TypeOrmModuleOptions } from '@nestjs/typeorm';
 import { ENTITIES } from './entities.js';
 
 export const databaseConfig = (configService: ConfigService): TypeOrmModuleOptions => {
-    // DB_TYPE=better-sqlite3 perdoret vetem nga testet e2e (databaze ne memorie).
-    if (configService.get<string>('DB_TYPE') === 'better-sqlite3') {
-        return { type: 'better-sqlite3', database: ':memory:', entities: ENTITIES, synchronize: true };
-    }
     return {
         type: 'mysql',
         host: configService.get<string>('DB_HOST') ?? 'localhost',
