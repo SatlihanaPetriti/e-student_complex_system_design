@@ -1,32 +1,87 @@
-# React + TypeScript + Vite
+# e-Studenti — Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React + Vite, me React Router, axios dhe Bootstrap (`react-bootstrap`).
+E njëjta strukturë si te `FullStack_Project`: **Services** flasin me backend-in, **Context** mban të dhënat dhe funksionet, faqet përdorin vetëm Context-in.
 
-Currently, two official plugins are available:
+## Nisja
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+1. Nis backend-in (shiko `backend/README.md`). Ai punon në `http://localhost:3000`.
+2. Në `frontend/`:
+   ```bash
+   npm install
+   npm run dev
+   ```
+3. Hap `http://localhost:5173`.
 
-## React Compiler
+Adresa e backend-it është te `.env` (`VITE_BACKEND_URL`). Nëse s'ke `.env`, kopjo `.env.example`.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Përdoruesit testues (fjalëkalimi `test123`):
 
-## Expanding the Oxlint configuration
+| Email | Roli |
+| --- | --- |
+| arta@student.edu.al | student (pa detyrime) |
+| blerim@student.edu.al | student (me detyrime: refuzohet automatikisht) |
+| klea@student.edu.al | student (pa detyrime) |
+| sekretaria1@uni.edu.al | sekretaria |
+| sekretaria2@uni.edu.al | sekretaria |
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+## Struktura
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```
+src/
+  main.jsx                  BrowserRouter + Bootstrap
+  index.jsx                 Provider-at dhe rrugët (routes)
+  Services/                 thirrjet me axios, nje skedar per cdo pjese te API-se
+    config.jsx              adresa e backend-it, cookie me cdo kerkese
+    Auth.jsx                login, logout, checkUser
+    RequestService.jsx      kerkesat (aplikimi, lista, miratimi, refuzimi)
+    DocumentService.jsx     dokumentet e studentit, PDF
+    VerifyService.jsx       verifikimi publik i kodit
+    ReconciliationService.jsx
+    ProtectedRoute.jsx      lejon hyrjen vetem sipas rolit
+  Context/
+    Auth.jsx                useUserContext()     -> user, login, logout, error
+    RequestContext.jsx      useRequestContext()  -> kerkesat e studentit / sekretarise
+    DocumentContext.jsx     useDocumentContext() -> dokumentet, downloadPdf
+  Pages/                    nje router per cdo rol
+    Login/                  gati
+    Student/                /student/...
+    Secretary/              /secretary/...
+    Verify/                 /verify/:code (publike)
+  components/
+    Header/                 menuja sipas rolit, gati
+    Student/                faqet e studentit
+    Secretary/              faqet e sekretarise
+  Helper/
+    labels.jsx              emrat ne shqip per statuset dhe dokumentet
+    errorMessage.jsx        mesazhi i gabimit nga backend-i
+    homeFor.jsx             faqja e pare sipas rolit
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Kush çfarë ndërton
+
+Çdo faqe që mungon ka në krye një koment `TODO` me fushat që kthen backend-i dhe funksionet që duhen thirrur.
+
+| Faqja | Skedari | Kush |
+| --- | --- | --- |
+| Apliko | `components/Student/NewRequest.jsx` | Era |
+| Aplikimet e mia + shkarkimi i PDF | `components/Student/MyApplications.jsx` | Era |
+| Paneli i kërkesave (miratim/refuzim) | `components/Secretary/RequestsPanel.jsx` | Ina |
+| Rakordimi | `components/Secretary/Reconciliation.jsx` | Ina |
+| Verifikimi publik | `Pages/Verify/index.jsx` | Ina |
+
+Gati: login, menuja, rrugët e mbrojtura sipas rolit, të gjitha Services dhe Context-et.
+
+## Si shtohet diçka e re
+
+1. Thirrja te `Services/` (p.sh. `export const x_service = () => axios.get(...)`).
+2. Funksioni dhe gjendja te Context-i përkatës; shtoje te `values`.
+3. Në faqe: `const { ... } = useXContext();`
+
+Faqet nuk thërrasin axios direkt, përveç faqeve të thjeshta pa gjendje të përbashkët (Verify, Rakordimi), që përdorin Service-in direkt.
+
+## Gjëra që duhen ditur
+
+- **Idempotency-Key**: kur hapet forma e aplikimit krijo një çelës (`crypto.randomUUID()`) dhe përdore të njëjtin në çdo provë. Kështu klikimi i dyfishtë s'krijon dy kërkesa.
+- **409 te sekretaria**: nëse dy sekretare veprojnë mbi të njëjtën kërkesë, e dyta merr 409. `error` te `useRequestContext()` mban mesazhin dhe lista rifreskohet vetë.
+- **Branch-et**: puno në branch-in tënd (p.sh. `era/student-pages`, `ina/secretary-panel`) dhe hap pull request te `main`.
